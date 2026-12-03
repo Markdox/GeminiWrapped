@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Wrapped</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f0fc;--fg:#17102e;--mut:#6b6485;--line:#d6cdf0;--ac:#5b2bff;--acfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0a24;--fg:#f3efff;--mut:#9d95bd;--line:#2c2450;--ac:#a58bff;--acfg:#140a3a}}
+:root[data-theme="dark"]{--bg:#0f0a24;--fg:#f3efff;--mut:#9d95bd;--line:#2c2450;--ac:#a58bff;--acfg:#140a3a}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.drop:focus-within{outline:3px solid var(--ac);outline-offset:3px}
+
+/* setup */
+#setup{max-width:560px;margin:0 auto;padding:40px 20px 56px;overflow-y:auto;height:100%}
+h1{font-size:clamp(2.6rem,9vw,4rem);line-height:.95;font-weight:800;letter-spacing:-.03em;margin:0 0 16px}
+.lead{color:var(--mut);margin:0 0 28px;font-size:1.05rem}
+.drop{position:relative;display:block;border:2px dashed var(--line);border-radius:20px;padding:34px 20px;text-align:center;font-weight:500}
+.drop.over,.drop:hover{border-color:var(--ac)}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.how{color:var(--mut);font-size:.86rem;margin:14px 0 0}
+.btn{border:0;border-radius:999px;padding:14px 26px;font-weight:800;background:var(--ac);color:var(--acfg);font-size:1rem}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--fg)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.err{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:#ff4fa3;color:#2b0a1f;font-size:.9rem}
+#ready{display:none;margin-top:26px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.84rem;margin:0 6px 6px 0}
+.yr{border:2px solid var(--line);background:transparent;border-radius:999px;padding:8px 16px;font-weight:500}
+.yr.on{background:var(--ac);border-color:var(--ac);color:var(--acfg)}
+.priv{margin-top:34px;color:var(--mut);font-size:.82rem}
+
+/* story */
+#story{display:none;position:fixed;inset:0;background:#07040f;z-index:20;align-items:center;justify-content:center}
+#story.open{display:flex}
+.stage{position:relative;width:100%;height:100%;max-width:440px;max-height:880px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+@media(min-width:600px){.stage{height:min(100%,880px);border-radius:28px}}
+.prog{position:absolute;z-index:5;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;gap:5px}
+.seg{flex:1;height:4px;border-radius:2px;background:currentColor;position:relative;overflow:hidden;opacity:1}
+.seg::before{content:"";position:absolute;inset:0;background:inherit;opacity:.28}
+.seg b{position:absolute;inset:0 auto 0 0;width:0;background:currentColor}
+.seg.done b{width:100%}
+.seg.on b{animation:fill 7s linear forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+.stage.hold .seg b{animation-play-state:paused}
+.x{position:absolute;z-index:6;right:10px;top:calc(env(safe-area-inset-top,0px) + 24px);width:40px;height:40px;border:0;background:transparent;font-size:1.6rem;line-height:1;color:inherit}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:92px 28px 48px}
+.slide.on{display:flex}
+.s1{background:#5b2bff;color:#d8ff3e}.s2{background:#d8ff3e;color:#1a0b4d}.s3{background:#ff4fa3;color:#2b0a1f}
+.s4{background:#ff7a1a;color:#2a1000}.s5{background:#0f0a2e;color:#3ee6d0}.s6{background:#3ee6d0;color:#0f0a2e}
+.s7{background:#ffd23e;color:#2a1c00}.s8{background:#5b2bff;color:#fff}
+.stage,.stage .prog,.stage .x{color:inherit}
+.k{font-size:1.15rem;font-weight:500;margin:0 0 10px}
+.big{font-size:clamp(4rem,24vw,7.6rem);line-height:.9;font-weight:800;letter-spacing:-.045em;margin:0;font-variant-numeric:tabular-nums}
+.mid{font-size:clamp(2.4rem,12vw,3.8rem);line-height:.95;font-weight:800;letter-spacing:-.035em;margin:0}
+.sub{font-size:1.15rem;margin:16px 0 0;max-width:30ch}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;height:170px;align-items:end;margin-top:30px}
+.bar{display:block;background:currentColor;opacity:.32;border-radius:4px 4px 0 0;height:0;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.bar.top{opacity:1}
+.lbl{display:flex;justify-content:space-between;font-size:.78rem;margin-top:6px;opacity:.75}
+.words{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.words li{display:flex;align-items:baseline;gap:12px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.words small{font-size:.95rem;font-weight:500;letter-spacing:0;opacity:.75}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 14px;margin:22px 0 0}
+.grid p{margin:0;font-size:.95rem}.grid strong{display:block;font-size:2.4rem;line-height:1;letter-spacing:-.03em}
+.s8 .btn{background:#d8ff3e;color:#1a0b4d}.s8 .btn.ghost{background:transparent;color:#fff;border-color:#ffffff66}
+@media(prefers-reduced-motion:reduce){.seg.on b{animation:none;width:100%}.bar{transition:none}}
+</style>
+</head>
+<body>
+
+<main id="setup">
+  <h1>Il tuo anno con l’AI</h1>
+  <p class="lead">Carica l’export di una chat AI e guarda i tuoi numeri, card dopo card.</p>
+  <label class="drop" id="drop">
+    Trascina qui il file oppure toccalo per sceglierlo
+    <input type="file" id="file" accept=".json,.html" multiple>
+  </label>
+  <p class="how">Gemini: Google Takeout › Attività delle app Gemini (JSON o HTML). ChatGPT: <code>conversations.json</code>. Claude: Impostazioni › Privacy › Export data, poi <code>conversations.json</code> dallo zip.</p>
+  <div class="err" id="err" role="alert"></div>
+  <div class="row"><button class="btn ghost" id="demo">Prova con dati di esempio</button></div>
+  <section id="ready">
+    <div id="chips"></div>
+    <p class="how" style="margin:14px 0 8px">Scegli il periodo</p>
+    <div id="years"></div>
+    <div class="row"><button class="btn" id="go">Inizia</button></div>
+  </section>
+  <p class="priv">I file restano nel tuo browser: non vengono caricati da nessuna parte.</p>
+</main>
+
+<div id="story" aria-label="AI Wrapped">
+  <div class="stage" id="stage">
+    <div class="prog" id="prog"></div>
+    <button class="x" id="close" aria-label="Chiudi">×</button>
+    <div id="slides"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STOP = new Set("che non per con una uno gli del della delle dei degli nel nella nelle nei negli sul sulla sulle sui dal dalla dai come cosa dove quando perché perche quale quali quanto questo questa questi queste quello quella sono sei era stato essere avere hai hanno fare fatto puoi può posso vorrei voglio devo anche solo tutto tutti molto poco più meno bene così qui qua ora poi prima dopo sempre mai ancora già forse quindi però mio mia tuo tua suo sua nostro the and for with that this from have are was were can could would should what how why when where who which you your not but all any both each few more most other some such into over under again then once here there about out down off".split(" "));
+const MONTHS = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const MAP = {gen:0,feb:1,mar:2,apr:3,mag:4,giu:5,lug:6,ago:7,set:8,ott:9,nov:10,dic:11,jan:0,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,dec:11};
+let ev = [], metas = [], year = "ALL", idx = 0, N = 0;
+
+/* ---------- parser (formati: Gemini Takeout, ChatGPT, Claude) ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const strip = s => s.replace(/^(Prompted|Hai inviato un prompt:?|Asked)\s*/i, "").trim();
+
+function parseDate(line) {
+  let m = line.match(/(\d{1,2})\s+([a-zà-ù]{3,4})\.?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+  if (m && MAP[m[2].toLowerCase().slice(0, 3)] !== undefined)
+    return new Date(+m[3], MAP[m[2].toLowerCase().slice(0, 3)], +m[1], +m[4], +m[5], +(m[6] || 0));
+  m = line.match(/([a-z]{3})\w*\s+(\d{1,2}),\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if (m && MAP[m[1].toLowerCase()] !== undefined) {
+    let h = +m[4];
+    if (m[7]) { const p = m[7].toUpperCase(); if (p === "PM" && h < 12) h += 12; if (p === "AM" && h === 12) h = 0; }
+    return new Date(+m[3], MAP[m[1].toLowerCase()], +m[2], h, +m[5], +(m[6] || 0));
+  }
+  return null;
+}
+
+function pGemJson(items) {
+  const out = [];
+  for (const it of items) {
+    const d = it.time ? new Date(it.time) : null;
+    if (!d || isNaN(d)) continue;
+    let media = Array.isArray(it.attachedFiles) ? it.attachedFiles.length : 0;
+    if (!media && Array.isArray(it.subtitles)) media = it.subtitles.filter(s => s.name && /(image|immagine|allegat|file|foto|audio|video)/i.test(s.name)).length;
+    out.push({ source: "Gemini", date: d, text: strip(it.title || ""), media });
+  }
+  return out;
+}
+
+function pGemHtml(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html"), out = [], seen = new Set();
+  doc.querySelectorAll(".outer-cell").forEach(cell => {
+    const main = cell.querySelector(".content-cell.mdl-cell--6-col");
+    if (!main) return;
+    const lines = main.innerHTML.split(/<br\s*\/?>/i).map(l => { const t = document.createElement("div"); t.innerHTML = l; return t.textContent.trim(); }).filter(Boolean);
+    if (!lines.length) return;
+    let d = null;
+    for (let i = lines.length - 1; i >= 0 && !d; i--) d = parseDate(lines[i]);
+    if (!d || isNaN(d)) return;
+    const text = strip(lines[0]), k = d.getTime() + "_" + text.slice(0, 30);
+    if (!seen.has(k)) { seen.add(k); out.push({ source: "Gemini", date: d, text, media: cell.querySelectorAll("img").length }); }
+  });
+  return out;
+}
+
+function pGpt(convos) {
+  const out = [];
+  for (const c of convos) {
+    const map = c.mapping || {}, seen = new Set();
+    let id = c.current_node;
+    while (id && map[id] && !seen.has(id)) {
+      seen.add(id);
+      const m = map[id].message;
+      if (m && m.author && m.author.role === "user") {
+        const t = m.create_time || c.create_time;
+        if (t) {
+          let text = "", media = 0;
+          for (const p of (m.content && m.content.parts) || []) {
+            if (typeof p === "string") text += (text ? " " : "") + p;
+            else if (p && (p.content_type === "image_asset_pointer" || p.asset_pointer)) media++;
+          }
+          media += ((m.metadata && m.metadata.attachments) || []).length;
+          out.push({ source: "ChatGPT", date: new Date(t * 1000), text: text.trim(), media });
+        }
+      }
+      id = map[id].parent;
+    }
+  }
+  return out;
+}
+
+function pClaude(convos) {
+  const out = [];
+  for (const c of convos) for (const m of c.chat_messages || []) {
+    if (m.sender !== "human") continue;
+    const d = new Date(m.created_at);
+    if (isNaN(d)) continue;
+    let text = m.text || "";
+    if (!text && Array.isArray(m.content)) text = m.content.filter(b => b.type === "text").map(b => b.text).join(" ");
+    out.push({ source: "Claude", date: d, text, media: (m.attachments || []).length + (m.files || []).length });
+  }
+  return out;
+}
+
+function parse(text) {
+  const t = text.trim();
+  if (t[0] === "<") return { source: "Gemini", events: pGemHtml(text) };
+  const d = JSON.parse(t);
+  if (Array.isArray(d) && d[0]) {
+    if (d[0].mapping) return { source: "ChatGPT", events: pGpt(d) };
+    if (d[0].chat_messages) return { source: "Claude", events: pClaude(d) };
+    return { source: "Gemini", events: pGemJson(d) };
+  }
+  throw new Error("Formato non riconosciuto");
+}
+
+/* ---------- setup ---------- */
+function showErr(m) { const e = $("#err"); e.textContent = m; e.style.display = m ? "block" : "none"; }
+
+async function load(files) {
+  showErr("");
+  for (const f of files) {
+    try {
+      const r = parse(await f.text());
+      if (!r.events.length) { showErr(`Nessun prompt trovato in “${f.name}”. Controlla di aver scelto il file giusto dell’export.`); continue; }
+      ev.push(...r.events);
+      metas.push({ name: f.name, source: r.source, n: r.events.length });
+    } catch (e) { showErr(`Non riesco a leggere “${f.name}”: ${e.message}.`); }
+  }
+  ready();
+}
+
+function ready() {
+  if (!ev.length) return;
+  $("#ready").style.display = "block";
+  $("#chips").innerHTML = metas.map(m => `<span class="chip">${esc(m.source)} · ${m.n.toLocaleString("it-IT")} prompt</span>`).join("");
+  const ys = [...new Set(ev.map(e => e.date.getFullYear()))].sort((a, b) => b - a);
+  if (year !== "ALL" && !ys.includes(+year)) year = "ALL";
+  $("#years").innerHTML = ["ALL", ...ys].map(y => `<button class="yr${String(y) === String(year) ? " on" : ""}" data-y="${y}">${y === "ALL" ? "Tutto lo storico" : y}</button>`).join(" ");
+  document.querySelectorAll(".yr").forEach(b => b.onclick = () => { year = b.dataset.y; ready(); });
+}
+
+const drop = $("#drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); load(e.dataTransfer.files); });
+$("#file").addEventListener("change", e => { load(e.target.files); e.target.value = ""; });
+$("#demo").onclick = () => {
+  const topics = ["Come configuro il DMA su STM32 per l’ADC", "Calcola l’adattamento di impedenza a 144 MHz", "Script Python per parsare pacchetti UDP", "Ottimizza questo codice Arduino per la telemetria", "Idee per inquadrature multicam in un concerto", "Differenze tra BGP e routing IPv6", "Controlla questo testo in spagnolo livello B1", "Parametri di stampa 3D per un supporto da parete"];
+  ev = []; const now = new Date(2026, 11, 3);
+  for (let i = 0; i < 420; i++) {
+    const d = new Date(now); d.setDate(now.getDate() - Math.floor(Math.pow(Math.random(), .85) * 330));
+    const hp = [9, 10, 11, 14, 15, 16, 17, 18, 21, 22, 22, 23, 0];
+    d.setHours(hp[Math.floor(Math.random() * hp.length)], Math.floor(Math.random() * 60));
+    ev.push({ source: "Gemini", date: d, text: topics[i % topics.length], media: Math.random() < .16 ? 1 : 0 });
+  }
+  metas = [{ name: "demo", source: "Gemini", n: 420 }]; year = "ALL"; ready();
+};
+$("#go").onclick = start;
+
+/* ---------- statistiche ---------- */
+const key = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const dd = k => { const [a, b, c] = k.split("-").map(Number); return Date.UTC(a, b - 1, c); };
+const fmt = n => n.toLocaleString("it-IT");
+const maxIdx = a => a.indexOf(Math.max(...a));
+
+function stats(f) {
+  f.sort((a, b) => a.date - b.date);
+  const S = { n: f.length, words: 0, media: 0, long: 0, days: new Map(), mon: Array(12).fill(0), hr: Array(24).fill(0), wf: {}, f };
+  for (const e of f) {
+    const w = e.text.split(/\s+/).filter(Boolean).length;
+    S.words += w; S.media += e.media; if (w > S.long) S.long = w;
+    const k = key(e.date); S.days.set(k, (S.days.get(k) || 0) + 1);
+    S.mon[e.date.getMonth()]++; S.hr[e.date.getHours()]++;
+    for (const t of e.text.toLowerCase().replace(/https?:\/\/\S+/g, "").replace(/[^\p{L}\p{N}_-]+/gu, " ").split(/\s+/))
+      if (t.length >= 4 && !STOP.has(t) && !/^\d+$/.test(t)) S.wf[t] = (S.wf[t] || 0) + 1;
+  }
+  const ks = [...S.days.keys()].sort((a, b) => dd(a) - dd(b));
+  S.streak = 1; let cur = 1;
+  for (let i = 1; i < ks.length; i++) { cur = dd(ks[i]) - dd(ks[i - 1]) === 864e5 ? cur + 1 : 1; S.streak = Math.max(S.streak, cur); }
+  [S.bestDay, S.bestN] = [...S.days.entries()].sort((a, b) => b[1] - a[1])[0];
+  S.ph = maxIdx(S.hr); S.pm = maxIdx(S.mon);
+  S.top = Object.entries(S.wf).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return S;
+}
+
+/* ---------- card ---------- */
+const persona = h => h < 5 ? "Sei un nottambulo" : h < 9 ? "Sei un mattiniero" : h < 13 ? "Dai il meglio di mattina" : h < 18 ? "Sei un tipo da pomeriggio" : h < 23 ? "Sei un animale serale" : "Sei un nottambulo";
+const bars = (arr, top) => { const m = Math.max(...arr, 1); return `<div class="bars">${arr.map((v, i) => `<i class="bar${i === top ? " top" : ""}" data-h="${Math.max(v / m * 100, v ? 3 : 0)}"></i>`).join("")}</div>`; };
+const num = n => `<span data-n="${n}">0</span>`;
+
+function buildSlides(S) {
+  const names = [...new Set(S.f.map(e => e.source))].join(" e ");
+  const y = year === "ALL" ? "Il tuo storico" : year;
+  const bd = (([a, b, c]) => new Date(a, b - 1, c))(S.bestDay.split("-").map(Number));
+  const pages = Math.max(1, Math.round(S.words / 250));
+  const words = S.top.length ? `<ul class="words">${S.top.map(([w, c], i) => `<li style="font-size:${[3.6, 2.8, 2.2, 1.8, 1.5][i]}rem">${esc(w)}<small>${c}×</small></li>`).join("")}</ul>` : `<p class="sub">Non ho abbastanza testo per trovare le tue parole ricorrenti.</p>`;
+  return [
+    ["s1", `<p class="k">${y}</p><h2 class="mid">Il tuo anno con ${esc(names)}</h2><p class="sub">${S.f[0].date.toLocaleDateString("it-IT")} – ${S.f[S.n - 1].date.toLocaleDateString("it-IT")}. Tocca per scorrere.</p>`],
+    ["s2", `<p class="k">Hai scritto</p><p class="big">${num(S.n)}</p><p class="mid">prompt</p><p class="sub">in ${fmt(S.days.size)} giorni diversi, ${(S.n / S.days.size).toFixed(1).replace(".", ",")} al giorno quando c’eri.</p>`],
+    ["s3", `<p class="k">Il tuo momento è alle</p><p class="big">${String(S.ph).padStart(2, "0")}:00</p><p class="mid" style="margin-top:14px">${persona(S.ph)}</p>${bars(S.hr, S.ph)}<div class="lbl"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>`],
+    ["s4", `<p class="k">Le parole che torni a usare</p>${words}`],
+    ["s5", `<p class="k">Il giorno più intenso</p><p class="big" style="font-size:clamp(3rem,18vw,5.6rem)">${bd.toLocaleDateString("it-IT", { day: "numeric", month: "long" })}</p><p class="sub">${S.bestN} prompt in un solo giorno.</p><p class="sub">La tua serie più lunga: ${S.streak} ${S.streak === 1 ? "giorno" : "giorni"} di fila.</p>`],
+    ["s6", `<p class="k">Il mese in cui hai chiesto di più</p><p class="big" style="font-size:clamp(3rem,18vw,5.6rem)">${MONTHS[S.pm]}</p>${bars(S.mon, S.pm)}<div class="lbl">${"GFMAMGLASOND".split("").map(l => `<span>${l}</span>`).join("")}</div>`],
+    ["s7", `<p class="k">Il prompt più lungo</p><p class="big">${num(S.long)}</p><p class="mid">parole</p><p class="sub">In tutto ne hai scritte ${fmt(S.words)}: circa ${fmt(pages)} ${pages === 1 ? "pagina" : "pagine"} di libro.${S.media ? ` Hai allegato ${fmt(S.media)} ${S.media === 1 ? "file" : "file o immagini"}.` : ""}</p>`],
+    ["s8", `<p class="k">${y} in breve</p><h2 class="mid">${esc(names)}</h2><div class="grid"><p><strong>${fmt(S.n)}</strong>prompt</p><p><strong>${fmt(S.days.size)}</strong>giorni attivi</p><p><strong>${fmt(S.words)}</strong>parole</p><p><strong>${S.streak}</strong>giorni di serie</p></div><div class="row"><button class="btn" id="again">Rivedi</button><button class="btn ghost" id="back">Cambia dati</button></div>`]
+  ];
+}
+
+/* ---------- viewer ---------- */
+function start() {
+  const f = ev.filter(e => year === "ALL" || String(e.date.getFullYear()) === String(year));
+  if (!f.length) return;
+  const sl = buildSlides(stats(f)); N = sl.length;
+  $("#slides").innerHTML = sl.map(([c, h]) => `<section class="slide ${c}">${h}</section>`).join("");
+  $("#prog").innerHTML = sl.map(() => `<span class="seg"><b></b></span>`).join("");
+  $("#again").onclick = () => go(0);
+  $("#back").onclick = close;
+  $("#story").classList.add("open"); document.body.style.overflow = "hidden";
+  go(0);
+}
+function close() { $("#story").classList.remove("open"); document.body.style.overflow = ""; }
+
+function go(i) {
+  if (i < 0) i = 0; if (i >= N) return;
+  idx = i;
+  const slides = [...document.querySelectorAll(".slide")], segs = [...document.querySelectorAll(".seg")];
+  slides.forEach((s, k) => s.classList.toggle("on", k === i));
+  segs.forEach((s, k) => { s.classList.remove("on", "done"); if (k < i) s.classList.add("done"); });
+  void $("#prog").offsetWidth;
+  segs[i].classList.add(i === N - 1 ? "done" : "on");
+  const sc = slides[i], st = $("#stage");
+  st.style.background = getComputedStyle(sc).backgroundColor; st.style.color = getComputedStyle(sc).color;
+  sc.querySelectorAll("[data-n]").forEach(el => {
+    const to = +el.dataset.n; if (RM) { el.textContent = fmt(to); return; }
+    const t0 = performance.now();
+    (function tick(t) { const p = Math.min((t - t0) / 1100, 1); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); })(t0);
+  });
+  sc.querySelectorAll(".bar").forEach(b => { b.style.height = "0"; });
+  void sc.offsetWidth;
+  requestAnimationFrame(() => requestAnimationFrame(() => sc.querySelectorAll(".bar").forEach(b => { b.style.height = b.dataset.h + "%"; })));
+}
+
+$("#prog").addEventListener("animationend", e => { if (e.target.parentElement.classList.contains("on")) go(idx + 1); });
+let down = 0;
+$("#stage").addEventListener("pointerdown", e => { if (e.target.closest("button")) return; down = Date.now(); $("#stage").classList.add("hold"); });
+const up = e => {
+  $("#stage").classList.remove("hold");
+  if (!down || e.target.closest("button")) { down = 0; return; }
+  if (Date.now() - down < 250) { const r = $("#stage").getBoundingClientRect(); go((e.clientX - r.left) < r.width / 3 ? idx - 1 : idx + 1); }
+  down = 0;
+};
+$("#stage").addEventListener("pointerup", up);
+$("#stage").addEventListener("pointercancel", () => { down = 0; $("#stage").classList.remove("hold"); });
+$("#close").onclick = close;
+document.addEventListener("keydown", e => {
+  if (!$("#story").classList.contains("open")) return;
+  if (e.key === "ArrowRight" || e.key === " ") go(idx + 1);
+  else if (e.key === "ArrowLeft") go(idx - 1);
+  else if (e.key === "Escape") close();
+});
+})();
+</script>
+</body>
+</html>

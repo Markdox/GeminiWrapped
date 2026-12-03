@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Wrapped — Personal Analytics</title>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --surface: #121216;
+    --surface-hover: #18181e;
+    --border: #24242c;
+    --text: #f2f2f5;
+    --text-muted: #8e8e9a;
+    --accent: #f59e0b;
+    --accent-dim: rgba(245, 158, 11, 0.14);
+    --accent-secondary: #ef4444;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 24px 16px 64px;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .brand h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand h1 span.tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 2px 6px;
+  }
+
+  .brand p {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    margin-top: 4px;
+  }
+
+  .privacy-note {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+  }
+
+  /* Dropzone */
+  .upload-panel {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    padding: 36px 24px;
+    text-align: center;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: pointer;
+    margin-bottom: 28px;
+  }
+
+  .upload-panel:hover, .upload-panel.dragover {
+    border-color: var(--accent);
+    background: var(--surface-hover);
+  }
+
+  .upload-panel h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .upload-panel p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    max-width: 560px;
+    margin: 0 auto 18px;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: var(--accent);
+    color: #0a0a0c;
+    font-weight: 600;
+    font-size: 0.85rem;
+    border: none;
+    padding: 10px 18px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    transition: opacity 0.15s;
+  }
+
+  .btn:hover {
+    opacity: 0.9;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--text-muted);
+  }
+
+  input[type="file"] {
+    display: none;
+  }
+
+  .loaded-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .file-chip {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .file-chip span.source-badge {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Filters */
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .year-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .year-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+
+  .year-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* Dashboard Grid */
+  #dashboard {
+    display: none;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+  }
+
+  .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .kpi-value {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi-sub {
+    font-size: 0.8rem;
+    color: var(--accent);
+    margin-top: 4px;
+    font-family: var(--font-mono);
+  }
+
+  .section-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 720px) {
+    .section-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+
+  .card-title span {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  /* Bar charts */
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 140px;
+    padding-top: 16px;
+  }
+
+  .bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+    position: relative;
+  }
+
+  .bar-fill {
+    width: 100%;
+    background: var(--accent);
+    min-height: 2px;
+    transition: height 0.3s ease;
+    position: relative;
+  }
+
+  .bar-fill:hover {
+    background: #fbbf24;
+  }
+
+  .bar-fill:hover::after {
+    content: attr(data-val);
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #000;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    padding: 1px 4px;
+    white-space: nowrap;
+    z-index: 10;
+  }
+
+  .bar-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  /* Horizontal list bars */
+  .h-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .h-item-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    margin-bottom: 4px;
+  }
+
+  .h-item-name {
+    font-family: var(--font-mono);
+  }
+
+  .h-item-count {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+  }
+
+  .h-track {
+    width: 100%;
+    height: 6px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .h-fill {
+    height: 100%;
+    background: var(--accent);
+  }
+
+  /* Heatmap */
+  .heatmap-wrap {
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+
+  .heatmap {
+    display: grid;
+    grid-template-rows: repeat(7, 11px);
+    grid-auto-flow: column;
+    gap: 3px;
+    width: max-content;
+  }
+
+  .heat-cell {
+    width: 11px;
+    height: 11px;
+    background: #18181f;
+  }
+
+  .heat-cell[data-level="1"] { background: rgba(245, 158, 11, 0.25); }
+  .heat-cell[data-level="2"] { background: rgba(245, 158, 11, 0.50); }
+  .heat-cell[data-level="3"] { background: rgba(245, 158, 11, 0.75); }
+  .heat-cell[data-level="4"] { background: #f59e0b; }
+
+  .error-box {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid var(--accent-secondary);
+    color: #fca5a5;
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="brand">
+      <h1>AI WRAPPED <span class="tag">Local Analytics</span></h1>
+      <p>Analisi delle tue conversazioni Gemini (Google Takeout) e ChatGPT (conversations.json)</p>
+    </div>
+    <div class="privacy-note">100% OFFLINE · NESSUN DATO CARICATO IN RETE</div>
+  </header>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="upload-panel" id="dropZone">
+    <h2>Carica i file esportati</h2>
+    <p>
+      Trascina qui o seleziona uno o più file contemporaneamente:<br>
+      <strong>Le mie attività.json / .html</strong> (da Google Takeout &rarr; Le mie attività &rarr; App Gemini) e/o <strong>conversations.json</strong> (da ChatGPT).
+    </p>
+    <div class="btn-group">
+      <button class="btn" id="selectBtn" type="button">Seleziona file</button>
+      <button class="btn btn-secondary" id="demoBtn" type="button">Prova con dati demo</button>
+    </div>
+    <input type="file" id="fileInput" accept=".json,.html,.htm" multiple>
+  </div>
+
+  <div class="loaded-files" id="loadedFiles"></div>
+
+  <div id="dashboard">
+    <div class="controls">
+      <div class="year-tabs" id="yearTabs"></div>
+      <button class="btn btn-secondary" id="resetBtn" type="button" style="padding: 6px 12px; font-size: 0.78rem;">Azzera dati</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Prompt Inviati</div>
+        <div class="kpi-value" id="kpiPrompts">0</div>
+        <div class="kpi-sub" id="kpiPromptsSub">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Parole Scritte</div>
+        <div class="kpi-value" id="kpiWords">0</div>
+        <div class="kpi-sub" id="kpiWordsSub">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Immagini / Allegati</div>
+        <div class="kpi-value" id="kpiMedia">0</div>
+        <div class="kpi-sub" id="kpiMediaSub">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Giorni Attivi &amp; Streak</div>
+        <div class="kpi-value" id="kpiDays">0</div>
+        <div class="kpi-sub" id="kpiStreakSub">-</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 24px;">
+      <div class="card-title">
+        Attività Giornaliera
+        <span id="heatmapRange">-</span>
+      </div>
+      <div class="heatmap-wrap">
+        <div class="heatmap" id="heatmap"></div>
+      </div>
+    </div>
+
+    <div class="section-grid">
+      <div class="card">
+        <div class="card-title">Distribuzione Mensile <span>Prompt / Mese</span></div>
+        <div class="bar-chart" id="monthChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Fasce Orarie <span>Ora del giorno (00-23)</span></div>
+        <div class="bar-chart" id="hourChart"></div>
+      </div>
+    </div>
+
+    <div class="section-grid">
+      <div class="card">
+        <div class="card-title">Top Parole Ricorrenti <span>Escluse stop-word</span></div>
+        <div class="h-list" id="topWords"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Record &amp; Curiosità <span>Statistiche extra</span></div>
+        <div class="h-list" id="recordsList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STOPWORDS = new Set([
+    "che","non","per","con","una","uno","gli","del","della","delle","dei","degli","nel","nella","nelle","nei","negli",
+    "sul","sulla","sulle","sui","sugli","dal","dalla","dalle","dai","dagli","come","cosa","dove","quando","perche",
+    "perché","quale","quali","quanto","quanta","quanti","quante","questo","questa","questi","queste","quello","quella",
+    "quelli","quelle","sono","sei","siamo","siete","era","ero","erano","stato","stata","stati","state","essere","avere",
+    "ho","hai","ha","abbiamo","avete","hanno","avevo","aveva","avevano","fare","fai","fa","facciamo","fate","fanno",
+    "fatto","fatta","puoi","può","posso","possiamo","possono","potrei","potrebbe","vorrei","voglio","vuoi","vuole",
+    "devo","devi","deve","dobbiamo","devono","anche","solo","tutto","tutta","tutti","tutte","molto","poco","più","meno",
+    "bene","male","così","qui","qua","lì","là","ora","adesso","poi","prima","dopo","sempre","mai","ancora","già",
+    "forse","quindi","però","ma","se","o","e","a","da","in","su","tra","fra","di","il","lo","la","i","le","un",
+    "mi","ti","si","ci","vi","me","te","lui","lei","noi","voi","loro","mio","mia","miei","mie","tuo","tua","tuoi","tue",
+    "suo","sua","suoi","sue","nostro","nostra","vostro","vostra","c","è","e'","che","the","and","for","with","that",
+    "this","from","have","are","was","were","can","could","would","should","what","how","why","when","where","who",
+    "which","you","your","not","but","all","any","both","each","few","more","most","other","some","such","into","over",
+    "under","again","further","then","once","here","there","about","out","up","down","off","on","in","at","by","to","of","is","it","in","as","be"
+  ]);
+
+  let allEvents = [];
+  let loadedFileMeta = [];
+  let selectedYear = "ALL";
+
+  const dropZone = document.getElementById("dropZone");
+  const fileInput = document.getElementById("fileInput");
+  const selectBtn = document.getElementById("selectBtn");
+  const demoBtn = document.getElementById("demoBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const errorBox = document.getElementById("errorBox");
+  const loadedFilesEl = document.getElementById("loadedFiles");
+  const dashboard = document.getElementById("dashboard");
+
+  selectBtn.addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
+  dropZone.addEventListener("click", () => fileInput.click());
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener("change", (e) => {
+    if (e.target.files.length) handleFiles(e.target.files);
+    fileInput.value = "";
+  });
+
+  resetBtn.addEventListener("click", () => {
+    allEvents = [];
+    loadedFileMeta = [];
+    selectedYear = "ALL";
+    loadedFilesEl.innerHTML = "";
+    dashboard.style.display = "none";
+    hideError();
+  });
+
+  demoBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    loadDemoData();
+  });
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.style.display = "block";
+  }
+
+  function hideError() {
+    errorBox.style.display = "none";
+  }
+
+  async function handleFiles(fileList) {
+    hideError();
+    for (const file of fileList) {
+      try {
+        const text = await file.text();
+        const parsed = parseFileContent(file.name, text);
+        if (parsed.events.length === 0) {
+          showError(`Nessun prompt riconosciuto in "${file.name}". Assicurati di aver selezionato "Le mie attività" -> "App Gemini" su Takeout oppure "conversations.json" di ChatGPT.`);
+          continue;
+        }
+        allEvents.push(...parsed.events);
+        loadedFileMeta.push({ name: file.name, source: parsed.source, count: parsed.events.length });
+      } catch (err) {
+        showError(`Errore nella lettura di "${file.name}": ${err.message}`);
+      }
+    }
+    if (allEvents.length > 0) {
+      renderChips();
+      buildYearTabs();
+      renderDashboard();
+    }
+  }
+
+  function parseFileContent(filename, text) {
+    const trimmed = text.trim();
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      const data = JSON.parse(trimmed);
+      // Check ChatGPT format: array of objects with 'mapping'
+      if (Array.isArray(data) && data.length > 0 && data[0].mapping) {
+        return { source: "ChatGPT", events: parseChatGPTJson(data) };
+      }
+      // Check Google Takeout My Activity JSON format
+      if (Array.isArray(data)) {
+        return { source: "Gemini (JSON)", events: parseTakeoutJson(data) };
+      }
+    } else if (trimmed.startsWith("<")) {
+      return { source: "Gemini (HTML)", events: parseTakeoutHtml(text) };
+    }
+    throw new Error("Formato file non supportato.");
+  }
+
+  function parseTakeoutJson(items) {
+    const events = [];
+    for (const item of items) {
+      const title = item.title || "";
+      // Takeout titles look like "Prompted ..." or "Hai inviato un prompt: ..."
+      let promptText = title.replace(/^(Prompted|Hai inviato un prompt:?|Asked)\s*/i, "").trim();
+      const ts = item.time ? new Date(item.time) : null;
+      if (!ts || isNaN(ts.getTime())) continue;
+
+      let mediaCount = 0;
+      if (Array.isArray(item.attachedFiles) && item.attachedFiles.length > 0) {
+        mediaCount = item.attachedFiles.length;
+      } else if (Array.isArray(item.subtitles)) {
+        for (const s of item.subtitles) {
+          if (s.name && /(image|immagine|allegat|file|foto|audio|video)/i.test(s.name)) {
+            mediaCount++;
+          }
+        }
+      }
+      events.push({
+        source: "Gemini",
+        date: ts,
+        text: promptText,
+        media: mediaCount
+      });
+    }
+    return events;
+  }
+
+  function parseTakeoutHtml(htmlText) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlText, "text/html");
+    const cells = doc.querySelectorAll(".outer-cell, .content-cell");
+    const events = [];
+    const seen = new Set();
+
+    // Italian & English month map for Takeout HTML dates
+    const months = {
+      gen:0, feb:1, mar:2, apr:3, mag:4, giu:5, lug:6, ago:7, set:8, ott:9, nov:10, dic:11,
+      jan:0, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, dec:11
+    };
+
+    doc.querySelectorAll(".outer-cell").forEach((cell, idx) => {
+      const mainContent = cell.querySelector(".content-cell.mdl-cell--6-col");
+      if (!mainContent) return;
+
+      const rawHtml = mainContent.innerHTML;
+      const lines = rawHtml.split(/<br\s*\/?>/i).map(l => {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = l;
+        return tmp.textContent.trim();
+      }).filter(Boolean);
+
+      if (lines.length === 0) return;
+
+      let promptText = lines[0].replace(/^(Prompted|Hai inviato un prompt:?|Asked)\s*/i, "").trim();
+      let dateObj = null;
+
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const line = lines[i];
+        // Match formats like "3 dic 2026, 12:15:00 CET" or "Dec 3, 2026, 12:15:00 PM"
+        const mIt = line.match(/(\d{1,2})\s+([a-zà-ù]{3,4})\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+        if (mIt) {
+          const day = parseInt(mIt[1], 10);
+          const monKey = mIt[2].toLowerCase().slice(0, 3);
+          const year = parseInt(mIt[3], 10);
+          const hour = parseInt(mIt[4], 10);
+          const min = parseInt(mIt[5], 10);
+          const sec = mIt[6] ? parseInt(mIt[6], 10) : 0;
+          if (months[monKey] !== undefined) {
+            dateObj = new Date(year, months[monKey], day, hour, min, sec);
+            break;
+          }
+        }
+        const mEn = line.match(/([a-z]{3})\s+(\d{1,2}),\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+        if (mEn) {
+          const monKey = mEn[1].toLowerCase();
+          const day = parseInt(mEn[2], 10);
+          const year = parseInt(mEn[3], 10);
+          let hour = parseInt(mEn[4], 10);
+          const min = parseInt(mEn[5], 10);
+          const sec = mEn[6] ? parseInt(mEn[6], 10) : 0;
+          const ampm = mEn[7];
+          if (ampm) {
+            if (ampm.toUpperCase() === "PM" && hour < 12) hour += 12;
+            if (ampm.toUpperCase() === "AM" && hour === 12) hour = 0;
+          }
+          if (months[monKey] !== undefined) {
+            dateObj = new Date(year, months[monKey], day, hour, min, sec);
+            break;
+          }
+        }
+      }
+
+      if (!dateObj || isNaN(dateObj.getTime())) return;
+
+      const mediaCount = cell.querySelectorAll("img").length;
+      const key = `${dateObj.getTime()}_${promptText.slice(0, 30)}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        events.push({
+          source: "Gemini",
+          date: dateObj,
+          text: promptText,
+          media: mediaCount
+        });
+      }
+    });
+
+    return events;
+  }
+
+  function parseChatGPTJson(convos) {
+    const events = [];
+    for (const convo of convos) {
+      const mapping = convo.mapping || {};
+      let nodeId = convo.current_node;
+      const visited = new Set();
+
+      while (nodeId && mapping[nodeId] && !visited.has(nodeId)) {
+        visited.add(nodeId);
+        const node = mapping[nodeId];
+        const msg = node.message;
+        if (msg && msg.author && msg.author.role === "user") {
+          const createTime = msg.create_time || convo.create_time;
+          if (createTime) {
+            const dateObj = new Date(createTime * 1000);
+            let text = "";
+            let mediaCount = 0;
+
+            if (msg.content && Array.isArray(msg.content.parts)) {
+              for (const part of msg.content.parts) {
+                if (typeof part === "string") {
+                  text += (text ? " " : "") + part;
+                } else if (part && typeof part === "object") {
+                  if (part.content_type === "image_asset_pointer" || part.asset_pointer) {
+                    mediaCount++;
+                  }
+                }
+              }
+            }
+            if (msg.metadata && Array.isArray(msg.metadata.attachments)) {
+              mediaCount += msg.metadata.attachments.length;
+            }
+
+            events.push({
+              source: "ChatGPT",
+              date: dateObj,
+              text: text.trim(),
+              media: mediaCount
+            });
+          }
+        }
+        nodeId = node.parent;
+      }
+    }
+    return events;
+  }
+
+  function renderChips() {
+    loadedFilesEl.innerHTML = loadedFileMeta.map(f => `
+      <div class="file-chip">
+        <span class="source-badge">${f.source}</span>
+        <span>${escapeHtml(f.name)}</span>
+        <span style="color:var(--text-muted)">(${f.count})</span>
+      </div>
+    `).join("");
+  }
+
+  function buildYearTabs() {
+    const years = Array.from(new Set(allEvents.map(e => e.date.getFullYear()))).sort((a, b) => b - a);
+    const tabsEl = document.getElementById("yearTabs");
+    const options = ["ALL", ...years];
+    tabsEl.innerHTML = options.map(y => `
+      <button class="year-btn ${String(selectedYear) === String(y) ? "active" : ""}" data-year="${y}">
+        ${y === "ALL" ? "Tutto lo storico" : y}
+      </button>
+    `).join("");
+
+    tabsEl.querySelectorAll(".year-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedYear = btn.dataset.year;
+        buildYearTabs();
+        renderDashboard();
+      });
+    });
+  }
+
+  function renderDashboard() {
+    const filtered = selectedYear === "ALL"
+      ? allEvents
+      : allEvents.filter(e => String(e.date.getFullYear()) === String(selectedYear));
+
+    if (filtered.length === 0) return;
+    dashboard.style.display = "block";
+
+    filtered.sort((a, b) => a.date - b.date);
+
+    // KPIs
+    const totalPrompts = filtered.length;
+    let totalWords = 0;
+    let totalMedia = 0;
+    let longestPrompt = { words: 0, date: null };
+    const daySet = new Set();
+    const dayCounts = {};
+    const monthCounts = new Array(12).fill(0);
+    const hourCounts = new Array(24).fill(0);
+    const wordFreq = {};
+    const sourceCounts = {};
+
+    for (const ev of filtered) {
+      sourceCounts[ev.source] = (sourceCounts[ev.source] || 0) + 1;
+      const words = ev.text ? ev.text.split(/\s+/).filter(Boolean) : [];
+      totalWords += words.length;
+      totalMedia += ev.media;
+
+      if (words.length > longestPrompt.words) {
+        longestPrompt = { words: words.length, date: ev.date };
+      }
+
+      const dayKey = ev.date.toISOString().slice(0, 10);
+      daySet.add(dayKey);
+      dayCounts[dayKey] = (dayCounts[dayKey] || 0) + 1;
+
+      monthCounts[ev.date.getMonth()]++;
+      hourCounts[ev.date.getHours()]++;
+
+      const cleanTokens = ev.text
+        .toLowerCase()
+        .replace(/https?:\/\/\S+/g, "")
+        .replace(/[^\p{L}\p{N}_-]+/gu, " ")
+        .split(/\s+/);
+
+      for (const w of cleanTokens) {
+        if (w.length >= 4 && !STOPWORDS.has(w) && !/^\d+$/.test(w)) {
+          wordFreq[w] = (wordFreq[w] || 0) + 1;
+        }
+      }
+    }
+
+    // Calculate max streak
+    const sortedDays = Array.from(daySet).sort();
+    let maxStreak = 1;
+    let curStreak = 1;
+    for (let i = 1; i < sortedDays.length; i++) {
+      const prev = new Date(sortedDays[i - 1]);
+      const curr = new Date(sortedDays[i]);
+      const diffDays = Math.round((curr - prev) / 86400000);
+      if (diffDays === 1) {
+        curStreak++;
+        if (curStreak > maxStreak) maxStreak = curStreak;
+      } else {
+        curStreak = 1;
+      }
+    }
+
+    // Busiest day
+    let busiestDay = "-";
+    let busiestDayCount = 0;
+    for (const [d, c] of Object.entries(dayCounts)) {
+      if (c > busiestDayCount) {
+        busiestDayCount = c;
+        busiestDay = d;
+      }
+    }
+
+    // Peak hour
+    let peakHour = 0;
+    for (let h = 1; h < 24; h++) {
+      if (hourCounts[h] > hourCounts[peakHour]) peakHour = h;
+    }
+
+    const avgWords = totalPrompts ? Math.round(totalWords / totalPrompts) : 0;
+    const avgPerDay = daySet.size ? (totalPrompts / daySet.size).toFixed(1) : 0;
+    const sourceBreakdown = Object.entries(sourceCounts).map(([k, v]) => `${k}: ${v}`).join(" · ");
+
+    document.getElementById("kpiPrompts").textContent = totalPrompts.toLocaleString("it-IT");
+    document.getElementById("kpiPromptsSub").textContent = sourceBreakdown;
+
+    document.getElementById("kpiWords").textContent = totalWords.toLocaleString("it-IT");
+    document.getElementById("kpiWordsSub").textContent = `Media: ${avgWords} parole/prompt`;
+
+    document.getElementById("kpiMedia").textContent = totalMedia.toLocaleString("it-IT");
+    document.getElementById("kpiMediaSub").textContent = totalPrompts ? `${((totalMedia / totalPrompts) * 100).toFixed(1)}% dei prompt` : "-";
+
+    document.getElementById("kpiDays").textContent = daySet.size.toLocaleString("it-IT");
+    document.getElementById("kpiStreakSub").textContent = `Streak max: ${maxStreak} gg · ${avgPerDay}/giorno`;
+
+    // Render Heatmap (last 52 weeks from latest event in selection)
+    renderHeatmap(filtered[filtered.length - 1].date, dayCounts);
+
+    // Render Monthly Bar Chart
+    const monthNames = ["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"];
+    renderVerticalBars("monthChart", monthCounts, monthNames);
+
+    // Render Hourly Bar Chart
+    const hourLabels = Array.from({ length: 24 }, (_, i) => i % 3 === 0 ? String(i).padStart(2, "0") : "");
+    renderVerticalBars("hourChart", hourCounts, hourLabels);
+
+    // Top Words
+    const topWordsArr = Object.entries(wordFreq)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 7);
+    const maxWordCount = topWordsArr.length ? topWordsArr[0][1] : 1;
+
+    document.getElementById("topWords").innerHTML = topWordsArr.length
+      ? topWordsArr.map(([word, count]) => `
+        <div>
+          <div class="h-item-header">
+            <span class="h-item-name">${escapeHtml(word)}</span>
+            <span class="h-item-count">${count}</span>
+          </div>
+          <div class="h-track"><div class="h-fill" style="width:${(count / maxWordCount) * 100}%"></div></div>
+        </div>
+      `).join("")
+      : `<div style="color:var(--text-muted);font-size:0.85rem;">Nessun testo sufficiente per l'analisi parole.</div>`;
+
+    // Records
+    const firstDateStr = filtered[0].date.toLocaleDateString("it-IT");
+    const lastDateStr = filtered[filtered.length - 1].date.toLocaleDateString("it-IT");
+    const records = [
+      { label: "Giorno più intenso", val: `${busiestDay} (${busiestDayCount} prompt)` },
+      { label: "Ora di punta", val: `${String(peakHour).padStart(2, "0")}:00 - ${String((peakHour + 1) % 24).padStart(2, "0")}:00 (${hourCounts[peakHour]} prompt)` },
+      { label: "Prompt più lungo", val: `${longestPrompt.words} parole (${longestPrompt.date ? longestPrompt.date.toLocaleDateString("it-IT") : "-"})` },
+      { label: "Intervallo analizzato", val: `${firstDateStr} → ${lastDateStr}` }
+    ];
+
+    document.getElementById("recordsList").innerHTML = records.map(r => `
+      <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px;font-size:0.83rem;">
+        <span style="color:var(--text-muted)">${r.label}</span>
+        <span style="font-family:var(--font-mono);color:var(--text)">${r.val}</span>
+      </div>
+    `).join("");
+  }
+
+  function renderVerticalBars(containerId, values, labels) {
+    const el = document.getElementById(containerId);
+    const max = Math.max(...values, 1);
+    el.innerHTML = values.map((v, i) => {
+      const pct = Math.round((v / max) * 100);
+      return `
+        <div class="bar-col">
+          <div class="bar-fill" style="height:${pct}%" data-val="${v}"></div>
+          <div class="bar-label">${labels[i]}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderHeatmap(endDate, dayCounts) {
+    const heatmapEl = document.getElementById("heatmap");
+    const end = new Date(endDate);
+    end.setHours(0, 0, 0, 0);
+    // Align to Saturday of the current week
+    const dayOfWeek = end.getDay();
+    const gridEnd = new Date(end);
+    gridEnd.setDate(end.getDate() + (6 - dayOfWeek));
+
+    const totalDays = 52 * 7;
+    const gridStart = new Date(gridEnd);
+    gridStart.setDate(gridEnd.getDate() - totalDays + 1);
+
+    document.getElementById("heatmapRange").textContent =
+      `${gridStart.toLocaleDateString("it-IT")} — ${end.toLocaleDateString("it-IT")}`;
+
+    const counts = Object.values(dayCounts);
+    const maxDay = counts.length ? Math.max(...counts) : 1;
+
+    let html = "";
+    for (let i = 0; i < totalDays; i++) {
+      const d = new Date(gridStart);
+      d.setDate(gridStart.getDate() + i);
+      const key = d.toISOString().slice(0, 10);
+      const c = dayCounts[key] || 0;
+      let level = 0;
+      if (c > 0) {
+        const ratio = c / maxDay;
+        if (ratio <= 0.25) level = 1;
+        else if (ratio <= 0.5) level = 2;
+        else if (ratio <= 0.75) level = 3;
+        else level = 4;
+      }
+      html += `<div class="heat-cell" data-level="${level}" title="${key}: ${c} prompt"></div>`;
+    }
+    heatmapEl.innerHTML = html;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+  }
+
+  function loadDemoData() {
+    allEvents = [];
+    loadedFileMeta = [{ name: "demo_takeout_2026.json", source: "Demo", count: 420 }];
+    const sampleTopics = [
+      "Spiegami come configurare DMA su STM32H503RB per acquisizione ADC",
+      "Calcola adattamento impedenza su Carta di Smith a 144 MHz",
+      "Script Python per parsare pacchetti UDP SNMP dal router",
+      "Ottimizza questo codice Arduino per telemetria XBee",
+      "Idee per inquadrature multicam durante un concerto live",
+      "Differenze tra router BGP e tabelle di routing IPv6",
+      "Controlla questo testo in spagnolo per esercitarmi al livello B1",
+      "Parametri di stampa 3D per supporto badge da appendere al muro"
+    ];
+    const now = new Date(2026, 11, 3);
+    for (let i = 0; i < 420; i++) {
+      const daysAgo = Math.floor(Math.pow(Math.random(), 0.85) * 330);
+      const d = new Date(now);
+      d.setDate(now.getDate() - daysAgo);
+      const hoursPool = [9,10,11,14,15,16,17,18,21,22,23,0];
+      d.setHours(hoursPool[Math.floor(Math.random() * hoursPool.length)], Math.floor(Math.random() * 60));
+      const text = sampleTopics[i % sampleTopics.length];
+      allEvents.push({
+        source: i % 4 === 0 ? "ChatGPT" : "Gemini",
+        date: d,
+        text: text,
+        media: Math.random() < 0.16 ? 1 : 0
+      });
+    }
+    selectedYear = "ALL";
+    renderChips();
+    buildYearTabs();
+    renderDashboard();
+  }
+})();
+</script>
+</body>
+</html>

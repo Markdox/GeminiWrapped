@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Wrapped</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f0fc;--fg:#17102e;--mut:#6b6485;--line:#d6cdf0;--ac:#5b2bff;--acfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0a24;--fg:#f3efff;--mut:#9d95bd;--line:#2c2450;--ac:#a58bff;--acfg:#140a3a}}
+:root[data-theme="dark"]{--bg:#0f0a24;--fg:#f3efff;--mut:#9d95bd;--line:#2c2450;--ac:#a58bff;--acfg:#140a3a}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.drop:focus-within{outline:3px solid var(--ac);outline-offset:3px}
+
+/* setup */
+#setup{max-width:580px;margin:0 auto;padding:36px 20px 56px;overflow-y:auto;height:100%}
+.sw{display:flex;gap:8px;margin:0 0 26px}
+.sw i{width:38px;height:54px;border-radius:12px;display:block}
+.sw i:nth-child(odd){transform:rotate(-6deg)}.sw i:nth-child(even){transform:rotate(5deg) translateY(4px)}
+h1{font-size:clamp(2.8rem,10vw,4.4rem);line-height:.92;font-weight:800;letter-spacing:-.035em;margin:0 0 16px}
+.lead{color:var(--mut);margin:0 0 26px;font-size:1.08rem;max-width:34ch}
+.drop{position:relative;display:block;border:2px dashed var(--line);border-radius:22px;padding:34px 20px;text-align:center;font-weight:500}
+.drop.over,.drop:hover{border-color:var(--ac)}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.src{display:grid;gap:10px;margin:18px 0 0}
+.src div{border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:.9rem;color:var(--mut)}
+.src b{display:block;color:var(--fg);font-size:1rem;margin-bottom:2px}
+.btn{border:0;border-radius:999px;padding:14px 28px;font-weight:800;background:var(--ac);color:var(--acfg);font-size:1.05rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.err{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:#ff4fa3;color:#2b0a1f;font-size:.9rem}
+#ready{display:none;margin-top:26px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.84rem;margin:0 6px 6px 0}
+.yr{border:2px solid var(--line);background:transparent;border-radius:999px;padding:8px 16px;font-weight:500;margin:0 4px 6px 0}
+.yr.on{background:var(--ac);border-color:var(--ac);color:var(--acfg)}
+.priv{margin-top:30px;color:var(--mut);font-size:.82rem}
+.hint{margin:14px 0 0;color:var(--mut);font-size:.84rem}
+
+/* story */
+#story{display:none;position:fixed;inset:0;background:#07040f;z-index:20;align-items:center;justify-content:center}
+#story.open{display:flex}
+.stage{position:relative;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-size:calc(var(--u)*4.4)}
+@media(min-width:600px){.stage{border-radius:calc(var(--u)*6)}}
+.prog{position:absolute;z-index:5;left:calc(var(--u)*3.6);right:calc(var(--u)*3.6);top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;gap:5px}
+.seg{flex:1;height:4px;border-radius:2px;position:relative;overflow:hidden}
+.seg::before{content:"";position:absolute;inset:0;background:currentColor;opacity:.28}
+.seg b{position:absolute;inset:0 auto 0 0;width:0;background:currentColor}
+.seg.done b{width:100%}
+.seg.on b{animation:fill 7s linear forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+.stage.hold .seg b{animation-play-state:paused}
+.x{position:absolute;z-index:6;right:6px;top:calc(env(safe-area-inset-top,0px) + 22px);width:44px;height:44px;border:0;background:transparent;font-size:1.7rem;line-height:1;color:inherit}
+.actions{position:absolute;z-index:6;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:none;justify-content:center;gap:8px}
+body.dl .actions{display:flex}
+.actions button{border:0;border-radius:999px;padding:11px 18px;background:rgba(10,5,30,.62);color:#fff;font-size:14px;font-weight:500}
+.toast{position:absolute;z-index:7;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 68px);text-align:center;background:#ff4fa3;color:#2b0a1f;border-radius:14px;padding:10px;font-size:14px;display:none}
+
+.slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:calc(var(--u)*25) calc(var(--u)*7.8) calc(var(--u)*34);overflow:hidden}
+.slide.on{display:flex}
+.c{position:relative;z-index:1}
+.d{position:absolute;border-radius:50%;z-index:0;display:block}
+.brand{position:absolute;z-index:1;left:0;right:0;bottom:calc(var(--u)*21);text-align:center;font-size:calc(var(--u)*3.6);font-weight:800;letter-spacing:.01em;opacity:.8}
+.s1{background:linear-gradient(165deg,#5b2bff,#2a0fa8);color:#d8ff3e}
+.s2{background:#d8ff3e;color:#1a0b4d}
+.s3{background:linear-gradient(170deg,#ff4fa3,#ff8a5c);color:#2b0a1f}
+.s4{background:#ff7a1a;color:#2a1000}
+.s5{background:#0f0a2e;color:#3ee6d0}
+.s6{background:#3ee6d0;color:#0f0a2e}
+.s7{background:#ffd23e;color:#2a1c00}
+.s9{background:linear-gradient(180deg,#1d5cff,#0a2a9e);color:#e6f4ff}
+.s8{background:linear-gradient(160deg,#5b2bff,#c11fa8);color:#fff}
+.s10{background:linear-gradient(165deg,#ff5a36,#d1124a);color:#fff4e0}
+.s11{background:#0b3d2e;color:#d8ff3e}.s12{background:#e9e3ff;color:#2a0fa8}
+.vss{display:flex;flex-direction:column;gap:calc(var(--u)*3.4);margin-top:calc(var(--u)*3)}.vs{background:#2a0fa8;color:#e9e3ff;border-radius:calc(var(--u)*5);padding:calc(var(--u)*3.6) calc(var(--u)*4.4);display:flex;flex-direction:column;gap:calc(var(--u)*.6)}.vs b{font-size:calc(var(--u)*7.6);letter-spacing:-.03em;line-height:1.05}.vs span{font-size:calc(var(--u)*4)}
+.cat{margin-top:calc(var(--u)*3.4)}.cats .cat:first-child .ch{font-size:calc(var(--u)*7.4)}.ch{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*3);font-weight:800;font-size:calc(var(--u)*5);letter-spacing:-.02em;line-height:1.1}.ch small{font-size:calc(var(--u)*3.8);font-weight:500;opacity:.85;white-space:nowrap;letter-spacing:0}.ct{height:calc(var(--u)*2.8);border-radius:99px;background:rgba(255,255,255,.28);margin-top:calc(var(--u)*1.3);overflow:hidden}.hb{display:block;height:100%;width:0;border-radius:99px;background:currentColor;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.k{font-size:calc(var(--u)*4.8);font-weight:500;margin:0 0 calc(var(--u)*2)}
+.big{font-size:calc(var(--u)*26);line-height:.88;font-weight:800;letter-spacing:-.045em;margin:0;font-variant-numeric:tabular-nums}
+.mid{font-size:calc(var(--u)*13);line-height:.95;font-weight:800;letter-spacing:-.035em;margin:0}
+.mon{font-size:calc(var(--u)*16)}
+.sub{font-size:calc(var(--u)*5);line-height:1.3;margin:calc(var(--u)*4) 0 0}
+.note{font-size:calc(var(--u)*3.3);line-height:1.35;opacity:.85;margin:calc(var(--u)*4) 0 0}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:calc(var(--u)*1);height:calc(var(--u)*42);align-items:end;margin-top:calc(var(--u)*7)}
+.bars.two{gap:calc(var(--u)*8);height:calc(var(--u)*26)}
+.bar{display:block;background:currentColor;opacity:.3;border-radius:calc(var(--u)*1.5) calc(var(--u)*1.5) 0 0;height:0;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.bar.top{opacity:1}
+.lbl{display:flex;justify-content:space-between;font-size:calc(var(--u)*3.2);margin-top:calc(var(--u)*1.5);opacity:.8}
+.lbl.two span{flex:1;text-align:center}
+.words{list-style:none;margin:calc(var(--u)*2) 0 0;padding:0;display:flex;flex-direction:column;gap:calc(var(--u)*2.4)}
+.words li{display:flex;align-items:center;gap:calc(var(--u)*3);background:#2a1000;color:#ffd9bf;border-radius:calc(var(--u)*9);padding:calc(var(--u)*1.6) calc(var(--u)*4) calc(var(--u)*1.6) calc(var(--u)*1.6);font-weight:800;letter-spacing:-.02em;line-height:1.05;min-width:0}
+.words b{flex:none;width:1.5em;height:1.5em;border-radius:50%;background:#ff7a1a;color:#2a1000;display:flex;align-items:center;justify-content:center;font-size:.8em}
+.words span{flex:1;min-width:0;overflow-wrap:anywhere}
+.words small{font-size:calc(var(--u)*3.6);font-weight:500;opacity:.8;letter-spacing:0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3);margin-top:calc(var(--u)*6)}
+.tile{background:rgba(255,255,255,.17);border-radius:calc(var(--u)*4.5);padding:calc(var(--u)*3.6) calc(var(--u)*4)}
+.tile strong{display:block;font-size:calc(var(--u)*8.4);line-height:1;letter-spacing:-.03em;font-weight:800}
+.tile span{font-size:calc(var(--u)*3.6);opacity:.9}
+.slide.on .c>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.slide.on .c>*:nth-child(2){animation-delay:.08s}.slide.on .c>*:nth-child(3){animation-delay:.16s}.slide.on .c>*:nth-child(n+4){animation-delay:.24s}
+.slide.on .d{animation:pop .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(calc(var(--u)*5))}}
+@keyframes pop{from{opacity:0;scale:.6}}
+.xp{position:fixed;left:-10000px;top:0;width:360px;height:640px;overflow:hidden;--u:3.6px;font-size:calc(var(--u)*4.4)}
+.xp *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.seg.on b{animation:none;width:100%}.bar{transition:none}.slide.on .c>*,.slide.on .d{animation:none}}
+</style>
+</head>
+<body>
+
+<main id="setup">
+  <div class="sw" aria-hidden="true"><i style="background:#5b2bff"></i><i style="background:#d8ff3e"></i><i style="background:#ff4fa3"></i><i style="background:#ff7a1a"></i><i style="background:#3ee6d0"></i><i style="background:#ffd23e"></i></div>
+  <h1>Il tuo anno con l’AI</h1>
+  <p class="lead">Carica l’export di una chat AI e guarda i tuoi numeri, card dopo card. Poi salvale come immagini per le storie.</p>
+  <label class="drop" id="drop">
+    Trascina qui il file oppure toccalo per sceglierlo
+    <input type="file" id="file" accept=".json,.html" multiple>
+  </label>
+  <div class="err" id="err" role="alert"></div>
+  <section id="ready">
+    <div id="chips"></div>
+    <div id="appsBox" style="display:none"><p class="hint" style="margin:14px 0 8px">Scegli l’app</p><div id="apps"></div></div>
+    <p class="hint" style="margin:14px 0 8px">Scegli il periodo</p>
+    <div id="years"></div>
+    <div class="row"><button class="btn" id="go">Inizia</button></div>
+  </section>
+  <div class="src">
+    <div><b>Gemini</b>Google Takeout › Attività delle app Gemini, in JSON o HTML.</div>
+    <div><b>ChatGPT</b>Impostazioni › Controllo dei dati › Esporta, poi <code>conversations.json</code> dallo zip.</div>
+    <div><b>Claude</b>Impostazioni › Privacy › Export data (da web o desktop), poi <code>conversations.json</code> dallo zip.</div>
+  </div>
+  <p class="priv">I file restano nel tuo browser: non vengono caricati da nessuna parte.</p>
+</main>
+
+<div id="story" aria-label="AI Wrapped">
+  <div class="stage" id="stage">
+    <div class="prog" id="prog"></div>
+    <button class="x" id="close" aria-label="Chiudi">×</button>
+    <div id="slides"></div>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="actions"><button id="save">Salva card (JPEG)</button><button id="saveAll">Salva tutte (zip)</button></div>
+  </div>
+</div>
+<div class="xp" id="xp" aria-hidden="true"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STOP = new Set("che non per con una uno gli del della delle dei degli nel nella nelle nei negli sul sulla sulle sui dal dalla dai come cosa dove quando perché perche quale quali quanto questo questa questi queste quello quella sono sei era stato essere avere hai hanno fare fatto puoi può posso vorrei voglio devo anche solo tutto tutti molto poco più meno bene così qui qua ora poi prima dopo sempre mai ancora già forse quindi però mio mia tuo tua suo sua nostro the and for with that this from have are was were can could would should what how why when where who which you your not but all any both each few more most other some such into over under again then once here there about out down off".split(" "));
+const MONTHS = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const MAP = {gen:0,feb:1,mar:2,apr:3,mag:4,giu:5,lug:6,ago:7,set:8,ott:9,nov:10,dic:11,jan:0,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,dec:11};
+let ev = [], metas = [], year = "ALL", app = "ALL", idx = 0, N = 0, SL = [], busy = false, DL = null;
+
+/* ---------- parser (Gemini Takeout, ChatGPT, Claude) ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const strip = s => s.replace(/^(Prompted|Hai inviato un prompt:?|Asked)\s*/i, "").trim();
+
+function parseDate(line) {
+  let m = line.match(/(\d{1,2})\s+([a-zà-ù]{3,4})\.?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+  if (m && MAP[m[2].toLowerCase().slice(0, 3)] !== undefined)
+    return new Date(+m[3], MAP[m[2].toLowerCase().slice(0, 3)], +m[1], +m[4], +m[5], +(m[6] || 0));
+  m = line.match(/([a-z]{3})\w*\s+(\d{1,2}),\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if (m && MAP[m[1].toLowerCase()] !== undefined) {
+    let h = +m[4];
+    if (m[7]) { const p = m[7].toUpperCase(); if (p === "PM" && h < 12) h += 12; if (p === "AM" && h === 12) h = 0; }
+    return new Date(+m[3], MAP[m[1].toLowerCase()], +m[2], h, +m[5], +(m[6] || 0));
+  }
+  return null;
+}
+
+function pGemJson(items) {
+  const out = [];
+  for (const it of items) {
+    const d = it.time ? new Date(it.time) : null;
+    if (!d || isNaN(d)) continue;
+    let media = Array.isArray(it.attachedFiles) ? it.attachedFiles.length : 0;
+    if (!media && Array.isArray(it.subtitles)) media = it.subtitles.filter(s => s.name && /(image|immagine|allegat|file|foto|audio|video)/i.test(s.name)).length;
+    out.push({ source: "Gemini", date: d, text: strip(it.title || ""), media });
+  }
+  return out;
+}
+
+function pGemHtml(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html"), out = [], seen = new Set();
+  doc.querySelectorAll(".outer-cell").forEach(cell => {
+    const main = cell.querySelector(".content-cell.mdl-cell--6-col");
+    if (!main) return;
+    const lines = main.innerHTML.split(/<br\s*\/?>/i).map(l => { const t = document.createElement("div"); t.innerHTML = l; return t.textContent.trim(); }).filter(Boolean);
+    if (!lines.length) return;
+    let d = null;
+    for (let i = lines.length - 1; i >= 0 && !d; i--) d = parseDate(lines[i]);
+    if (!d || isNaN(d)) return;
+    const text = strip(lines[0]), k = d.getTime() + "_" + text.slice(0, 30);
+    if (!seen.has(k)) { seen.add(k); out.push({ source: "Gemini", date: d, text, media: cell.querySelectorAll("img").length }); }
+  });
+  return out;
+}
+
+function pGpt(convos) {
+  const out = [];
+  for (const c of convos) {
+    const map = c.mapping || {}, seen = new Set();
+    let id = c.current_node;
+    while (id && map[id] && !seen.has(id)) {
+      seen.add(id);
+      const m = map[id].message;
+      if (m && m.author && m.author.role === "user") {
+        const t = m.create_time || c.create_time;
+        if (t) {
+          let text = "", media = 0;
+          for (const p of (m.content && m.content.parts) || []) {
+            if (typeof p === "string") text += (text ? " " : "") + p;
+            else if (p && (p.content_type === "image_asset_pointer" || p.asset_pointer)) media++;
+          }
+          media += ((m.metadata && m.metadata.attachments) || []).length;
+          out.push({ source: "ChatGPT", date: new Date(t * 1000), text: text.trim(), media });
+        }
+      }
+      id = map[id].parent;
+    }
+  }
+  return out;
+}
+
+function pClaude(convos) {
+  const out = [];
+  for (const c of convos) for (const m of c.chat_messages || []) {
+    if (m.sender !== "human") continue;
+    const d = new Date(m.created_at);
+    if (isNaN(d)) continue;
+    let text = m.text || "";
+    if (!text && Array.isArray(m.content)) text = m.content.filter(b => b.type === "text").map(b => b.text).join(" ");
+    out.push({ source: "Claude", date: d, text, media: (m.attachments || []).length + (m.files || []).length });
+  }
+  return out;
+}
+
+function parse(text) {
+  const t = text.trim();
+  if (t[0] === "<") return { source: "Gemini", events: pGemHtml(text) };
+  const d = JSON.parse(t);
+  if (Array.isArray(d) && d[0]) {
+    if (d[0].mapping) return { source: "ChatGPT", events: pGpt(d) };
+    if (d[0].chat_messages) return { source: "Claude", events: pClaude(d) };
+    return { source: "Gemini", events: pGemJson(d) };
+  }
+  throw new Error("Formato non riconosciuto");
+}
+
+/* ---------- setup ---------- */
+function showErr(m) { const e = $("#err"); e.textContent = m; e.style.display = m ? "block" : "none"; }
+
+async function load(files) {
+  showErr("");
+  for (const f of files) {
+    try {
+      const r = parse(await f.text());
+      if (!r.events.length) { showErr(`Nessun prompt trovato in “${f.name}”. Controlla di aver scelto il file giusto dell’export.`); continue; }
+      ev.push(...r.events);
+      metas.push({ name: f.name, source: r.source, n: r.events.length });
+    } catch (e) { showErr(`Non riesco a leggere “${f.name}”: ${e.message}.`); }
+  }
+  ready();
+}
+
+function ready() {
+  if (!ev.length) return;
+  $("#ready").style.display = "block";
+  $("#chips").innerHTML = metas.map(m => `<span class="chip">${esc(m.source)} · ${m.n.toLocaleString("it-IT")} prompt</span>`).join("");
+  const ys = [...new Set(ev.map(e => e.date.getFullYear()))].sort((a, b) => b - a);
+  if (year !== "ALL" && !ys.includes(+year)) year = "ALL";
+  $("#years").innerHTML = ["ALL", ...ys].map(y => `<button class="yr${String(y) === String(year) ? " on" : ""}" data-y="${y}">${y === "ALL" ? "Tutto lo storico" : y}</button>`).join("");
+  document.querySelectorAll('#years .yr').forEach(b => b.onclick = () => { year = b.dataset.y; ready(); });
+  const srcs = [...new Set(ev.map(e => e.source))];
+  if (app !== 'ALL' && !srcs.includes(app)) app = 'ALL';
+  $('#appsBox').style.display = srcs.length > 1 ? 'block' : 'none';
+  $('#apps').innerHTML = ['ALL', ...srcs].map(a => `<button class='yr${a === app ? ' on' : ''}' data-a='${esc(a)}'>${a === 'ALL' ? 'Tutte le app' : esc(a)}</button>`).join('');
+  document.querySelectorAll('#apps .yr').forEach(b => b.onclick = () => { app = b.dataset.a; ready(); });
+}
+
+const drop = $("#drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); load(e.dataTransfer.files); });
+$("#file").addEventListener("change", e => { load(e.target.files); e.target.value = ""; });
+$("#go").onclick = start;
+
+/* ---------- statistiche ---------- */
+const key = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const dd = k => { const [a, b, c] = k.split("-").map(Number); return Date.UTC(a, b - 1, c); };
+const fmt = n => n.toLocaleString("it-IT");
+const maxIdx = a => a.indexOf(Math.max(...a));
+
+const CATS = [
+  ['Programmazione e codice', 'python|javascript|typescript|html|css|react|node|codice|code|coding|script|funzion|function|bug|debug|errore|error|compil|api$|sql|json|github|git$|variabil|algoritm|libreria|framework|pwa|programm|regex|repo'],
+  ['Elettronica e hardware', 'esp32|esp8266|arduino|stm32|raspberry|pcb|kicad|circuit|resisten|condensator|transistor|led$|sensor|servo|motor|microcontroll|oscillosc|antenna|radio|hf$|vhf$|vna|impedenz|smith|adc$|dma$|spi$|i2c|uart|oled|display|batteria|saldat|firmware|telemetri|xbee|alimentator|volt|ampere|ohm'],
+  ['Reti e informatica', 'router|network|rete$|wifi|wi-fi|ip$|ipv|bgp|dns|vpn|server|linux|ubuntu|windows|terminal|docker|ssh|firewall|snmp|udp|tcp|dhcp|vlan|nas$|backup|driver|bios'],
+  ['Studio e spiegazioni', 'esame|universit|lezion|corso|tesi|appunti|riassun|spieg|differenz|significat|definizion|teoria|dimostr|fisica|chimica|biologia|storia|sviluppo sostenibile'],
+  ['Matematica e calcoli', 'calcol|matemat|equazion|integral|derivat|matric|probabilit|statistic|percentual|formula|convert|unità|solve|math'],
+  ['Scrittura e testi', 'scriv|riscriv|testo|email|mail|lettera|messaggio|post$|caption|titolo|descrizion|correggi|controlla questo|riformul|articolo|presentazione|write|draft|rewrite'],
+  ['Lavoro e carriera', 'lavoro|candidatur|curriculum|cv$|colloquio|linkedin|azienda|stage|tirocinio|bando|stipendio|contratto|offerta|cliente|fattur|partita iva'],
+  ['Lingue e traduzioni', 'traduc|tradu|inglese|spagnolo|francese|tedesco|english|spanish|grammatic|pronunc|vocabol|lingua|b1$|b2$'],
+  ['Video, audio e grafica', 'video|audio|regia|camera|inquadratur|montaggio|premiere|davinci|atem|obs$|streaming|live$|concerto|foto|immagine|logo|grafica|design|photoshop|illustrator|colori|font|musica|canzone|microfono|dante|mixer|tally'],
+  ['Viaggi e luoghi', 'viaggio|viaggi|vacanz|hotel|volo|voli|aeroporto|treno|itinerario|dove andare|cosa vedere|ristorante|perugia|roma|milano|spagna|giappone|trip|mappa|google maps'],
+  ['Casa, cucina e fai da te', 'ricetta|cucin|cuocere|forno|ingredienti|pasta|torta|dolce|pizza|cena|pranzo|spesa|pulire|lavatrice|casa|arredament|mobile|bricolage|stampa 3d|stampante|filament|petg|cad$|fusion'],
+  ['Sport e salute', 'allenament|palestra|dieta|calorie|proteine|corsa|dolore|sintom|medic|sonno|salute|workout|fitness|calcio|partita'],
+  ['Film, giochi e tempo libero', 'film|serie|anime|videogioc|gioco|giochi|libro|libri|consiglia|netflix|spotify|quest 3'],
+  ['AI e automazione', 'ai$|chatgpt|gemini|claude|llm|modello|prompt|whisper|gpt|intelligenza artificiale']
+].map(([n, k]) => [n, new RegExp('(?:^|[^a-zà-ù0-9])(?:' + k.split('|').map(w => w.endsWith('$') ? w.slice(0, -1) + '(?![a-zà-ù0-9])' : w).join('|') + ')', 'g')]);
+
+function stats(f) {
+  f.sort((a, b) => a.date - b.date);
+  const S = { n: f.length, words: 0, media: 0, long: 0, days: new Map(), mon: Array(12).fill(0), hr: Array(24).fill(0), wf: {}, src: {}, f };
+  for (const e of f) {
+    const w = e.text.split(/\s+/).filter(Boolean).length;
+    S.words += w; S.media += e.media; if (w > S.long) S.long = w;
+    const sp = (S.src[e.source] = S.src[e.source] || { n: 0, words: 0, hr: Array(24).fill(0), cat: CATS.map(() => 0) }); sp.n++; sp.words += w; sp.hr[e.date.getHours()]++;
+    const k = key(e.date); S.days.set(k, (S.days.get(k) || 0) + 1);
+    S.mon[e.date.getMonth()]++; S.hr[e.date.getHours()]++;
+    for (const t of e.text.toLowerCase().replace(/https?:\/\/\S+/g, "").replace(/[^\p{L}\p{N}_-]+/gu, " ").split(/\s+/))
+      if (t.length >= 4 && !STOP.has(t) && !/^\d+$/.test(t)) S.wf[t] = (S.wf[t] || 0) + 1;
+  }
+  const ks = [...S.days.keys()].sort((a, b) => dd(a) - dd(b));
+  S.streak = 1; let cur = 1;
+  for (let i = 1; i < ks.length; i++) { cur = dd(ks[i]) - dd(ks[i - 1]) === 864e5 ? cur + 1 : 1; S.streak = Math.max(S.streak, cur); }
+  [S.bestDay, S.bestN] = [...S.days.entries()].sort((a, b) => b[1] - a[1])[0];
+  S.ph = maxIdx(S.hr); S.pm = maxIdx(S.mon);
+  S.top = Object.entries(S.wf).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  S.cat = CATS.map(() => 0); S.other = 0;
+  for (const e of f) {
+    const t = e.text.toLowerCase(); let b = -1, m = 0;
+    CATS.forEach(([, re], i) => { const c = (t.match(re) || []).length; if (c > m) { m = c; b = i; } });
+    if (b >= 0) { S.cat[b]++; S.src[e.source].cat[b]++; } else S.other++;
+  }
+  S.topCat = S.cat.map((c, i) => [CATS[i][0], c]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return S;
+}
+
+/* ---------- card ---------- */
+const persona = h => h < 5 ? "Sei un nottambulo" : h < 9 ? "Sei un mattiniero" : h < 13 ? "Dai il meglio di mattina" : h < 18 ? "Sei un tipo da pomeriggio" : h < 23 ? "Sei un animale serale" : "Sei un nottambulo";
+const bars = (arr, top) => { const m = Math.max(...arr, 1); return `<div class="bars">${arr.map((v, i) => `<i class="bar${i === top ? " top" : ""}" data-h="${Math.max(v / m * 100, v ? 3 : 0)}"></i>`).join("")}</div>`; };
+const num = n => `<span data-n="${n}">0</span>`;
+const U = n => `calc(var(--u)*${n})`;
+const D = (w, h, p, bg, ex = "") => `<i class="d" style="width:${U(w)};height:${U(h)};${Object.entries(p).map(([k, v]) => `${{ l: "left", r: "right", t: "top", b: "bottom" }[k]}:${U(v)}`).join(";")};background:${bg};${ex}"></i>`;
+const ring = (w, p, col, th = 2.4) => D(w, w, p, "transparent", `border:${U(th)} solid ${col}`);
+const rect = (w, h, p, bg, rot) => D(w, h, p, bg, `border-radius:${U(3)};transform:rotate(${rot}deg)`);
+
+const LO = { Gemini: 0.26, ChatGPT: 0.32, Claude: 0.3 }, HI = 50;
+const UNITS = [["goccia", 0.05, "gocce"], ["cucchiaino", 5, "cucchiaini"], ["bicchiere", 200, "bicchieri"], ["bottiglia da 1,5 litri", 1500, "bottiglie da 1,5 litri"], ["secchio", 10000, "secchi"], ["vasca da bagno", 150000, "vasche da bagno"], ["piscina olimpionica", 2.5e9, "piscine olimpioniche"]];
+const volP = ml => ml >= 1000 ? [(ml / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 }), "litri"] : [String(Math.round(ml)), "ml"];
+const vol = ml => volP(ml).join(" ");
+const volS = ml => ml >= 1000 ? `${(ml / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 })} l` : `${Math.round(ml)} ml`;
+const like = ml => { let u = UNITS[0]; for (const x of UNITS) if (ml >= x[1]) u = x; const n = ml / u[1], r = n >= 10 ? Math.round(n) : Math.round(n * 10) / 10; return `${r.toLocaleString("it-IT")} ${r === 1 ? u[0] : u[2]}`; };
+
+function buildSlides(S) {
+  const nl = [...new Set(S.f.map(e => e.source))], names = nl.length > 1 ? nl.slice(0, -1).join(', ') + ' e ' + nl[nl.length - 1] : nl[0];
+  const yl = year === "ALL" ? "storico" : year;
+  const y = year === "ALL" ? "Il tuo storico" : year;
+  const bd = (([a, b, c]) => new Date(a, b - 1, c))(S.bestDay.split("-").map(Number));
+  const pages = Math.max(1, Math.round(S.words / 250));
+  const lo = S.f.reduce((a, e) => a + (LO[e.source] || 0.3), 0), hi = S.n * HI;
+  const [wn, wu] = volP(lo);
+  const W = (decos, body) => decos + `<div class="c">${body}</div><div class="brand">AI Wrapped · ${yl}</div>`;
+  const sizes = [8.6, 7.2, 6.2, 5.6, 5.2];
+  const words = S.top.length ? `<ul class="words">${S.top.map(([w, c], i) => `<li style="font-size:${U(sizes[i])}"><b>${i + 1}</b><span>${esc(w)}</span><small>${c}×</small></li>`).join("")}</ul>` : `<p class="sub">Non ho abbastanza testo per trovare le tue parole ricorrenti.</p>`;
+  return [
+    ["s1", W(D(95, 95, { r: -34, t: -20 }, "#ff4fa3") + D(62, 62, { l: -26, b: -8 }, "#3ee6d0") + ring(30, { r: 14, b: 40 }, "#d8ff3e", 2.6),
+      `<p class="k">${y}</p><h2 class="mid">Il tuo anno con ${esc(names)}</h2><p class="sub">${S.f[0].date.toLocaleDateString("it-IT")} – ${S.f[S.n - 1].date.toLocaleDateString("it-IT")}</p>`)],
+    ["s2", W(D(88, 88, { r: -30, b: -26 }, "#5b2bff") + D(26, 26, { l: -8, t: 28 }, "#ff4fa3"),
+      `<p class="k">Hai scritto</p><p class="big">${num(S.n)}</p><p class="mid">prompt</p><p class="sub">in ${fmt(S.days.size)} giorni diversi, ${(S.n / S.days.size).toFixed(1).replace(".", ",")} al giorno quando c’eri.</p>`)],
+    ["s3", W(D(70, 70, { r: -24, t: -8 }, "#ffd23e") + D(30, 30, { l: -10, b: 6 }, "#2b0a1f", "opacity:.12"),
+      `<p class="k">Il tuo momento è alle</p><p class="big">${String(S.ph).padStart(2, "0")}:00</p><p class="mid" style="margin-top:${U(3)}">${persona(S.ph)}</p>${bars(S.hr, S.ph)}<div class="lbl"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>`)],
+    ["s4", W(D(70, 70, { l: -28, b: -20 }, "#5b2bff") + ring(46, { r: -16, t: 4 }, "#d8ff3e"),
+      `<p class="k">Le parole che torni a usare</p>${words}`)],
+    ["s10", (() => {
+      const t = S.topCat, mx = t.length ? t[0][1] : 1;
+      const body = t.length
+        ? `<p class='k'>Di cosa parli di più</p><div class='cats'>${t.map(([n, c]) => `<div class='cat'><div class='ch'><span>${esc(n)}</span><small>${Math.round(c / S.n * 100)}%</small></div><div class='ct'><i class='hb' data-w='${c / mx * 100}'></i></div></div>`).join('')}</div><p class='note'>Le categorie sono riconosciute dalle parole chiave, quindi sono approssimative.${S.other ? ` Il ${Math.round(S.other / S.n * 100)}% dei prompt non rientra in nessuna.` : ''}</p>`
+        : `<p class='k'>Di cosa parli di più</p><p class='sub'>Non ho abbastanza testo per riconoscere le categorie.</p>`;
+      return W(D(80, 80, { r: -28, b: -20 }, '#ffd23e') + D(30, 30, { l: -10, t: 30 }, '#fff4e0', 'opacity:.25'), body);
+    })()],
+    ["s5", W(ring(120, { r: -56, t: 18 }, "rgba(62,230,208,.35)", 1.6) + ring(80, { r: -36, t: 38 }, "rgba(62,230,208,.5)", 1.6) + D(18, 18, { r: 12, t: 58 }, "#ff4fa3"),
+      `<p class="k">Il giorno più intenso</p><p class="big">${bd.getDate()}</p><p class="mid mon">${MONTHS[bd.getMonth()]}</p><p class="sub">${S.bestN} prompt in un solo giorno.</p><p class="sub" style="margin-top:${U(2)}">La tua serie più lunga: ${S.streak} ${S.streak === 1 ? "giorno" : "giorni"} di fila.</p>`)],
+    ["s6", W(D(76, 76, { r: -26, b: -22 }, "#0f0a2e") + D(24, 24, { l: -8, t: 26 }, "#ff4fa3"),
+      `<p class="k">Il mese in cui hai chiesto di più</p><p class="mid mon">${MONTHS[S.pm]}</p>${bars(S.mon, S.pm)}<div class="lbl">${"GFMAMGLASOND".split("").map(l => `<span>${l}</span>`).join("")}</div>`)],
+    ["s7", W(rect(58, 12, { r: -10, b: 30 }, "#ff4fa3", -8) + rect(50, 12, { r: -6, b: 42 }, "#5b2bff", 5) + rect(56, 12, { r: -12, b: 54 }, "#3ee6d0", -3),
+      `<p class="k">Il prompt più lungo</p><p class="big">${num(S.long)}</p><p class="mid">parole</p><p class="sub">In tutto ne hai scritte ${fmt(S.words)}: circa ${fmt(pages)} ${pages === 1 ? "pagina" : "pagine"} di libro.${S.media ? ` Hai allegato ${fmt(S.media)} ${S.media === 1 ? "file" : "file o immagini"}.` : ""}</p>`)],
+    ...(Object.keys(S.src).length > 1 ? (() => {
+      const es = Object.entries(S.src).sort((a, b) => b[1].n - a[1].n), mx = es[0][1].n;
+      const fav = s => { const i = maxIdx(s.cat); return s.cat[i] ? CATS[i][0] : 'temi vari'; };
+      const rows = es.map(([n, s]) => `<div class='cat'><div class='ch'><span>${esc(n)}</span><small>${Math.round(s.n / S.n * 100)}% · ${fmt(s.n)}</small></div><div class='ct'><i class='hb' data-w='${s.n / mx * 100}'></i></div></div>`).join('');
+      const vs = es.map(([n, s]) => `<div class='vs'><b>${esc(n)}</b><span>${Math.round(s.words / s.n)} parole a prompt</span><span>punta alle ${String(maxIdx(s.hr)).padStart(2, '0')}:00</span><span>${esc(fav(s))}</span></div>`).join('');
+      return [
+        ['s11', W(D(80, 80, { r: -28, t: -14 }, '#d8ff3e') + D(54, 54, { l: -22, b: -6 }, '#ff4fa3'), `<p class='k'>Il tuo AI preferito</p><h2 class='mid'>${esc(es[0][0])}</h2><div class='cats'>${rows}</div>`)],
+        ['s12', W(D(78, 78, { r: -26, b: -22 }, '#ff4fa3') + D(26, 26, { l: -8, t: 30 }, '#ffd23e'), `<p class='k'>Uno contro l’altro</p><div class='vss'>${vs}</div>`)]
+      ];
+    })() : []),
+    ["s9", W(D(150, 150, { l: -34, b: -100 }, "#3d7bff") + D(120, 120, { r: -40, b: -86 }, "#6aa0ff") + D(18, 18, { r: 14, t: 30 }, "#e6f4ff", "opacity:.35"),
+      `<p class="k">L’acqua dietro i tuoi prompt</p><p class="big">${wn}</p><p class="mid">${wu}</p><p class="sub" style="margin-top:${U(3)}">Circa ${like(lo)} secondo i provider. Con la stima prudente, che conta anche le centrali elettriche: ${vol(hi)}, cioè ${like(hi)}.</p><div class="bars two"><i class="bar top" data-h="${Math.max(lo / hi * 100, 4)}"></i><i class="bar" data-h="100"></i></div><div class="lbl two"><span>Stima dei provider</span><span>Stima prudente</span></div><p class="note">Una piscina olimpionica si riempirebbe con ${fmt(Math.round(2.5e9 / lo))} persone come te. Stime pubbliche: Google 0,26 ml per prompt Gemini, OpenAI circa 0,3 ml, ricercatori fino a ~50 ml. Per Claude uso 0,3 ml.</p>`)],
+    ["s8", W(D(80, 80, { r: -28, t: -14 }, "#d8ff3e") + D(64, 64, { l: -26, b: -14 }, "#3ee6d0"),
+      `<p class="k">${y} in breve</p><h2 class="mid" style="font-size:${U(11)}">${esc(names)}</h2><div class="tiles"><div class="tile"><strong>${fmt(S.n)}</strong><span>prompt</span></div><div class="tile"><strong>${fmt(S.days.size)}</strong><span>giorni attivi</span></div><div class="tile"><strong>${fmt(S.words)}</strong><span>parole</span></div><div class="tile"><strong>${S.streak}</strong><span>giorni di serie</span></div><div class="tile"><strong>${String(S.ph).padStart(2, "0")}:00</strong><span>ora di punta</span></div><div class="tile"><strong>${volS(lo)}</strong><span>di acqua (stima)</span></div></div>`)]
+  ];
+}
+
+/* ---------- viewer ---------- */
+function fit() {
+  const st = $("#stage"), W = innerWidth, H = innerHeight;
+  let w = W, h = H;
+  if (W >= 600) { w = Math.min(440, H * 9 / 16); h = w * 16 / 9; }
+  st.style.width = w + "px"; st.style.height = h + "px"; st.style.setProperty("--u", (w / 100) + "px");
+}
+addEventListener("resize", fit);
+
+function start() {
+  const f = ev.filter(e => (year === "ALL" || String(e.date.getFullYear()) === String(year)) && (app === "ALL" || e.source === app));
+  if (!f.length) { showErr('Nessun prompt per questa combinazione di app e periodo.'); return; }
+  showErr('');
+  SL = buildSlides(stats(f)); N = SL.length;
+  $("#slides").innerHTML = SL.map(([c, h]) => `<section class="slide ${c}">${h}</section>`).join("");
+  $("#prog").innerHTML = SL.map(() => `<span class="seg"><b></b></span>`).join("");
+  fit();
+  $("#story").classList.add("open"); document.body.style.overflow = "hidden";
+  go(0);
+}
+function close() { $("#story").classList.remove("open"); document.body.style.overflow = ""; }
+
+function go(i) {
+  if (i < 0) i = 0; if (i >= N) return;
+  idx = i;
+  const slides = [...document.querySelectorAll(".slide")], segs = [...document.querySelectorAll(".seg")];
+  slides.forEach((s, k) => s.classList.toggle("on", k === i));
+  segs.forEach((s, k) => { s.classList.remove("on", "done"); if (k < i) s.classList.add("done"); });
+  void $("#prog").offsetWidth;
+  segs[i].classList.add(i === N - 1 ? "done" : "on");
+  const sc = slides[i];
+  $("#stage").style.color = getComputedStyle(sc).color;
+  sc.querySelectorAll("[data-n]").forEach(el => {
+    const to = +el.dataset.n; if (RM) { el.textContent = fmt(to); return; }
+    const t0 = performance.now();
+    (function tick(t) { const p = Math.min((t - t0) / 1100, 1); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); })(t0);
+  });
+  sc.querySelectorAll(".bar").forEach(b => { b.style.height = "0"; });
+  sc.querySelectorAll(".hb").forEach(b => { b.style.width = "0"; });
+  void sc.offsetWidth;
+  requestAnimationFrame(() => requestAnimationFrame(() => { sc.querySelectorAll(".bar").forEach(b => { b.style.height = b.dataset.h + "%"; }); sc.querySelectorAll(".hb").forEach(b => { b.style.width = b.dataset.w + "%"; }); }));
+}
+
+$("#prog").addEventListener("animationend", e => { if (e.target.parentElement.classList.contains("on")) go(idx + 1); });
+let down = 0;
+$("#stage").addEventListener("pointerdown", e => { if (e.target.closest("button")) return; down = Date.now(); $("#stage").classList.add("hold"); });
+$("#stage").addEventListener("pointerup", e => {
+  if (!busy) $("#stage").classList.remove("hold");
+  if (!down || e.target.closest("button")) { down = 0; return; }
+  if (Date.now() - down < 250) { const r = $("#stage").getBoundingClientRect(); go((e.clientX - r.left) < r.width / 3 ? idx - 1 : idx + 1); }
+  down = 0;
+});
+$("#stage").addEventListener("pointercancel", () => { down = 0; if (!busy) $("#stage").classList.remove("hold"); });
+$("#close").onclick = close;
+document.addEventListener("keydown", e => {
+  if (!$("#story").classList.contains("open")) return;
+  if (e.key === "ArrowRight" || e.key === " ") go(idx + 1);
+  else if (e.key === "ArrowLeft") go(idx - 1);
+  else if (e.key === "Escape") close();
+});
+
+/* ---------- esportazione JPEG 1080x1920 ---------- */
+function toast(m) { const t = $("#toast"); t.textContent = m; t.style.display = m ? "block" : "none"; if (m) setTimeout(() => { t.style.display = "none"; }, 4000); }
+
+async function shot(i) {
+  if (typeof html2canvas === "undefined") throw new Error("lib");
+  const xp = $("#xp");
+  xp.innerHTML = `<section class="slide ${SL[i][0]} on">${SL[i][1]}</section>`;
+  xp.querySelectorAll("[data-n]").forEach(e => { e.textContent = fmt(+e.dataset.n); });
+  xp.querySelectorAll(".bar").forEach(b => { b.style.height = b.dataset.h + "%"; });
+  xp.querySelectorAll(".hb").forEach(b => { b.style.width = b.dataset.w + "%"; });
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const cv = await html2canvas(xp, { scale: 3, backgroundColor: null, useCORS: true, logging: false, width: 360, height: 640 });
+  return new Promise(r => cv.toBlob(r, "image/jpeg", 0.93));
+}
+const pad = i => String(i + 1).padStart(2, "0");
+
+async function run(fn) {
+  if (busy) return;
+  busy = true; $("#stage").classList.add("hold");
+  try { await fn(); }
+  catch (e) {
+    const c = e && e.code;
+    if (c === "declined") toast("Salvataggio annullato.");
+    else if (c === "host_unavailable") toast("Qui non si possono salvare file: apri la pagina da un browser.");
+    else if (e && e.message === "lib") toast("Libreria di esportazione non caricata: controlla la connessione.");
+    else toast("Non sono riuscito a creare l’immagine. Riprova.");
+  }
+  busy = false; $("#stage").classList.remove("hold");
+}
+
+$("#save").onclick = () => run(async () => {
+  const b = await shot(idx);
+  await DL.save({ filename: `ai-wrapped-${pad(idx)}.jpg`, data: b });
+});
+$("#saveAll").onclick = () => run(async () => {
+  if (typeof JSZip === "undefined") throw new Error("lib");
+  const z = new JSZip();
+  for (let i = 0; i < N; i++) z.file(`ai-wrapped-${pad(i)}.jpg`, await shot(i));
+  await DL.save({ filename: "ai-wrapped.zip", data: await z.generateAsync({ type: "blob" }) });
+});
+
+(window.claude && claude.use ? claude.use("downloads") : Promise.resolve(null)).catch(() => null).then(d => {
+  if (!d && !window.claude) d = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } };
+  DL = d; document.body.classList.toggle('dl', !!d);
+});
+})();
+</script>
+</body>
+</html>
